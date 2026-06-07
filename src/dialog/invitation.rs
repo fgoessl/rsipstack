@@ -158,14 +158,17 @@ impl DialogGuard {
 
 impl Drop for DialogGuard {
     fn drop(&mut self) {
-        let dlg = match self.dialog_layer_inner.dialogs.remove(&self.id.to_string()) {
-            Some((_, dlg)) => dlg,
+        let dlg = match self.dialog_layer_inner.dialogs.get(&self.id.to_string()){
+            Some(entry) => entry.clone(),
             None => return,
         };
+        let id = self.id.to_string();
+        let inner = self.dialog_layer_inner.clone();
         let _handle = tokio::spawn(async move {
             if let Err(e) = dlg.hangup().await {
                 info!(id = %dlg.id(), error = %e, "failed to hangup dialog");
             }
+            inner.dialogs.remove(&id);
         });
     }
 }

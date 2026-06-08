@@ -361,9 +361,12 @@ impl ServerInviteDialog {
             self.inner
                 .make_request(crate::sip::Method::Bye, None, None, None, headers, None)?;
 
+        if let Err(e) = self.inner.do_request(request).await {
+            warn!(error = %e, "Failed to send BYE, terminating anyway");
+        };
         self.inner
             .transition(DialogState::Terminated(self.id(), TerminatedReason::UasBye))?;
-        self.inner.do_request(request).await.map(|_| ())
+        Ok(())
     }
 
     /// Send a BYE request with a SIP `Reason` header.
